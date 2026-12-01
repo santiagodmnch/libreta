@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="es">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <!-- Tailwind CSS -->
+        <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+        <!-- Google Font Imports-->
+        <link rel="preconnect" href="https://fonts.googleapis.com">
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link href="https://fonts.googleapis.com/css2?family=Scoutie+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+        <!-- Custom Styles -->
+        <style type="text/tailwindcss">
+            @theme {
+                --color-brand: #FFC000;
+                --color-paper: #FFFDE9;
+                --font-sans: "Scoutie Sans", sans-serif;
+            }
+            
+            @layer components {
+                .btn {
+                    @apply bg-brand text-black font-semibold px-4 py-2 rounded-lg hover:brightness-95;
+                }
+                .input {
+                    @apply w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-brand;
+                }
+                .card {
+                    @apply bg-white border border-gray-200 rounded-xl p-4;
+                }
+            }
+        </style>
+        <!-- Title and Favicon -->
+        <title>{% block title %}{% endblock %} | Libreta</title>
+        <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}">
+    </head>
+    <body class="min-h-screen flex flex-col bg-paper">
+        <!-- Navbar -->
+        <nav class="flex items-center justify-between px-4 py-3">
+            <a href="{{ url_for('index')}}">
+                <img src="{{ url_for('static', filename='logo.svg') }}" alt="Libreta" class="h-10">
+            </a>
+            <div class="flex items-center gap-4">
+                <a class="text-black font-semibold" href="{{ url_for('login') }}">Iniciar Sesión</a>
+                <a class="btn" href="{{ url_for('signup') }}">Empezar</a>
+            </div>
+        </nav>
+
+        <!-- Content -->
+        <main class="flex-1">{% block main %}{% endblock %}</main>
+
+        <!-- Footer -->
+        <footer class="px-4 py-6 text-sm text-gray-500 text-center">
+            <p>© 2026 Libreta</p>
+        </footer>
+    </body>
+</html>

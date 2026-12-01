@@ -1,0 +1,24 @@
+{% extends "layout.html" %}
+
+{% block title %}Inicio{% endblock %}
+
+{% block main %}
+<div class="px-4 pb-8">
+    <section class="flex flex-col justify-end gap-8 min-h-[60vh] p-6 md:p-14 md:flex-row-reverse md:items-center md:justify-between md:min-h-[75vh] bg-linear-to-b from-paper to-brand rounded-b-3xl">
+        <div class="w-full max-w-2xl">
+            <img class="w-full h-auto object-contain" src="{{ url_for('static', filename='phone.png') }}" alt="Imagen de un teléfono tomándole foto a un cuaderno"/>
+        </div>
+
+        <div class="space-y-4 max-w-2xl">
+            <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-none">
+                Nunca estuve tan confiado haciendo mi fiado
+            </h1>
+            
+            <p class="text-base sm:text-lg opacity-85 max-w-xl leading-relaxed">
+                Lleva el control claro de tus ventas a crédito y pagos de clientes sin perder ni un solo centavo.
+            </p>
+        </div>
+
+    </section>
+</div>
+{% endblock %}

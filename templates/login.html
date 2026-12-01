@@ -1,0 +1,15 @@
+{% extends "layout.html" %}
+
+{% block title %}Iniciar Sesión{% endblock %}
+
+{% block main %}
+<div class="flex flex-col items-center justify-center gap-3 p-4 min-h-[80vh]">
+    <form action="{{ url_for('login') }}" method="post" class="card flex flex-col gap-2 w-full max-w-sm">
+        <h1 class="text-2xl font-semibold mb-2">Bienvenido de vuelta</h1>
+        <input name="email" type="text" class="input" placeholder="Correo electrónico">
+        <input name="password" type="password" class="input" placeholder="Contraseña">
+        <button type="submit" class="btn">Iniciar Sesión</button>
+    </form>
+    <p class="text-gray-500 text-center">¿No tienes una cuenta? <a href="{{ url_for('signup') }}" class="underline">Regístrate</a></p>
+</div>
+{% endblock %}
