@@ -17,3 +17,5 @@ If you didn’t use AI at all, you should indicate so as well.
 In your code itself, please cite any substantial AI-generated code with a comment, just as you would cite code from any other source. For example:
 
 # The following function was generated with the help of ChatGPT and then modified to…
+
+I used AI to improve the site's UI. For example, the home.html page includes Tailwind classes that ChatGPT drafted and I modified to achieve it's final look. AI was also used for debugging

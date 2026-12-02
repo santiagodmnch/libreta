@@ -2,6 +2,9 @@
 # Libreta
 Libreta is a bookskeeping website for small businesses in Latin America who conduct a credit lending practice known as "fiados" where they lend small amounts of money to their customers so they can complete their purchases.
 
+## Setup
+python -c "import secrets; print(secrets.token_hex())"
+
 You should submit documentation for your project in the form of a Markdown file called README.md. This documentation is to be a user’s manual for your project. It should be incredibly clear to the staff how and where, if applicable, to compile, configure, and use your project. It should not be necessary for us to contact you with questions regarding your project after its submission. Hold our hand with this documentation; be sure to answer in your documentation any questions that you think we might have while testing your work.
 
 Your README.md must include each of the below, as applicable to your project.

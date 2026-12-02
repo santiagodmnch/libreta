@@ -5,11 +5,14 @@
 {% block main %}
 <div class="flex flex-col items-center justify-center gap-3 p-4 min-h-[80vh]">
     <form action="{{ url_for('login') }}" method="post" class="card flex flex-col gap-2 w-full max-w-sm">
-        <h1 class="text-2xl font-semibold mb-2">Bienvenido de vuelta</h1>
-        <input name="email" type="text" class="input" placeholder="Correo electrónico">
-        <input name="password" type="password" class="input" placeholder="Contraseña">
-        <button type="submit" class="btn">Iniciar Sesión</button>
+        <span class="self-start size-12 rounded-xl bg-brand grid place-items-center mb-2">
+            <span class="material-symbols-rounded text-3xl!">waving_hand</span>
+        </span>
+        <h1 class="text-2xl font-semibold mb-2">Welcome back</h1>
+        <input name="email" type="text" class="input" placeholder="Email address" autofocus>
+        <input name="password" type="password" class="input" placeholder="Password">
+        <button type="submit" class="btn">Log in</button>
     </form>
-    <p class="text-gray-500 text-center">¿No tienes una cuenta? <a href="{{ url_for('signup') }}" class="underline">Regístrate</a></p>
+    <p class="text-gray-500 text-center">Don't have an account? <a href="{{ url_for('signup') }}" class="underline">Sign up</a></p>
 </div>
 {% endblock %}

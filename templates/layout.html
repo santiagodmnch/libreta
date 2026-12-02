@@ -9,6 +9,8 @@
         <link rel="preconnect" href="https://fonts.googleapis.com">
         <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
         <link href="https://fonts.googleapis.com/css2?family=Scoutie+Sans:ital,wght@0,200..800;1,200..800&display=swap" rel="stylesheet">
+        <!-- Material Symbols (https://fonts.google.com/icons) -->
+        <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200&display=block" rel="stylesheet">
         <!-- Custom Styles -->
         <style type="text/tailwindcss">
             @theme {
@@ -20,6 +22,9 @@
             @layer components {
                 .btn {
                     @apply bg-brand text-black font-semibold px-4 py-2 rounded-lg hover:brightness-95;
+                }
+                .btn-outline {
+                    @apply bg-transparent border border-black;
                 }
                 .input {
                     @apply w-full border border-gray-300 rounded-lg px-3 py-2 focus:outline-brand;
@@ -34,23 +39,43 @@
         <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}">
     </head>
     <body class="min-h-screen flex flex-col bg-paper">
-        <!-- Navbar -->
+        <!-- Navbar (a page can hide it with an empty nav block) -->
+        {% block nav %}
         <nav class="flex items-center justify-between px-4 py-3">
             <a href="{{ url_for('index')}}">
                 <img src="{{ url_for('static', filename='logo.svg') }}" alt="Libreta" class="h-10">
             </a>
             <div class="flex items-center gap-4">
-                <a class="text-black font-semibold" href="{{ url_for('login') }}">Iniciar Sesión</a>
-                <a class="btn" href="{{ url_for('signup') }}">Empezar</a>
+                {% if session["user_id"] %}
+                <a class="text-black font-semibold" href="{{ url_for('logout') }}">Log out</a>
+                <a class="btn" href="{{ url_for('home') }}">Home</a>
+                {% else %}
+                <a class="text-black font-semibold" href="{{ url_for('login') }}">Log in</a>
+                <a class="btn" href="{{ url_for('signup') }}">Start now</a>
+                {% endif %}
             </div>
         </nav>
+        {% endblock %}
 
+        <!-- Flashed messages -->
+        <div class="flash-messages">
+            {% with messages = get_flashed_messages() %}
+                {% if messages %}
+                    {% for message in messages %}
+                        <div class="card m-4">{{ message }}</div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+        
         <!-- Content -->
         <main class="flex-1">{% block main %}{% endblock %}</main>
 
-        <!-- Footer -->
+        <!-- Footer (a page can hide it with an empty footer block) -->
+        {% block footer %}
         <footer class="px-4 py-6 text-sm text-gray-500 text-center">
             <p>© 2026 Libreta</p>
         </footer>
+        {% endblock %}
     </body>
 </html>

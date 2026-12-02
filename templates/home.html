@@ -1,0 +1,114 @@
+{% extends "layout.html" %}
+
+{% block title %}Home{% endblock %}
+
+{% block main %}
+<div class="px-4 pb-12 flex flex-col gap-6">
+
+    <!-- Hero -->
+    <section class="flex flex-col gap-8 px-6 pt-12 pb-6 md:px-14 md:pt-20 md:pb-14 bg-linear-to-b from-paper to-brand rounded-b-3xl">
+        <div>
+            <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-none">Hi, {{ name }}</h1>
+            <p class="mt-6 text-lg md:text-xl font-medium opacity-70">You're owed</p>
+            <p class="text-5xl md:text-7xl font-extrabold tracking-tight leading-none">$5,000</p>
+        </div>
+
+        <!-- Buttons (! so the icon size overrides material's default) -->
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+            <a class="col-span-2 flex flex-col items-start gap-2 rounded-2xl bg-black text-white p-5 md:p-6 hover:opacity-90" href="{{ url_for('capture') }}">
+                <span class="material-symbols-rounded text-4xl!">document_scanner</span>
+                <span class="text-lg font-bold">Scan my Libreta</span>
+            </a>
+            <a class="flex flex-col items-start gap-2 rounded-2xl bg-white p-5 md:p-6 font-semibold text-lg hover:bg-paper" href="{{ url_for('transactions') }}">
+                <span class="material-symbols-rounded text-4xl!">payments</span>
+                Transactions
+            </a>
+            <a class="flex flex-col items-start gap-2 rounded-2xl bg-white p-5 md:p-6 font-semibold text-lg hover:bg-paper" href="/clients">
+                <span class="material-symbols-rounded text-4xl!">group</span>
+                Clients
+            </a>
+        </div>
+    </section>
+
+    <!-- Notebook -->
+    <div class="bg-white rounded-md border border-gray-200 overflow-hidden">
+
+        <!-- Spiral holes, fewer on mobile -->
+        <div class="flex justify-between gap-2 px-6 py-3 border-b border-gray-100">
+            {% for i in range(8) %}
+                <span class="size-3 rounded-full bg-paper border border-gray-300 shadow-inner"></span>
+            {% endfor %}
+            {% for i in range(6) %}
+                <span class="hidden sm:block size-3 rounded-full bg-paper border border-gray-300 shadow-inner"></span>
+            {% endfor %}
+        </div>
+
+        <!-- Header (left div w/ red border = margin) -->
+        <div class="flex border-b-2 border-sky-200">
+            <div class="w-20 md:w-28 shrink-0 border-r-2 border-red-300"></div>
+            <div class="flex flex-1 items-center justify-between gap-3 px-4 py-3">
+                <h2 class="font-semibold">Recent transactions</h2>
+                <a class="group flex items-center gap-1 text-sm font-semibold" href="{{ url_for('transactions') }}">
+                    <span class="group-hover:underline underline-offset-4">View all</span>
+                    <span class="material-symbols-rounded text-lg!">arrow_forward</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Rows -->
+        {% for transaction in transactions %}
+            <div class="flex border-b border-sky-100 last:border-b-0">
+
+                <!-- Day, only on first row of the day -->
+                <div class="w-20 md:w-28 shrink-0 border-r-2 border-red-300 pl-2 md:pl-5 pt-4 font-mono text-xs text-gray-400">
+                    {% if loop.changed(transaction.day) %}
+                        {{ transaction.day }}
+                    {% endif %}
+                </div>
+
+                <div class="flex flex-1 min-w-0 items-center gap-3 px-4 py-3">
+                    {% if transaction.amount > 0 %}
+                        <!-- Borrowed -->
+                        <span class="size-10 shrink-0 rounded-full bg-red-50 text-red-700 grid place-items-center text-xs font-bold">
+                            {{ transaction.name.split()[0][0] }}{{ transaction.name.split()[1][0] }}
+                        </span>
+                    {% else %}
+                        <!-- Paid -->
+                        <span class="size-10 shrink-0 rounded-full bg-green-50 text-green-700 grid place-items-center text-xs font-bold">
+                            {{ transaction.name.split()[0][0] }}{{ transaction.name.split()[1][0] }}
+                        </span>
+                    {% endif %}
+
+                    <div class="flex-1 min-w-0">
+                        <p class="font-medium truncate">{{ transaction.name }}</p>
+                        <p class="text-sm text-gray-500 truncate">{{ transaction.note }}</p>
+                    </div>
+
+                    {% if transaction.amount > 0 %}
+                        <span class="font-mono font-semibold text-red-600">+{{ transaction.amount | usd }}</span>
+                    {% else %}
+                        <span class="font-mono font-semibold text-green-600">−{{ (-transaction.amount) | usd }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <!-- No transactions yet -->
+            <div class="flex border-b border-sky-100 last:border-b-0">
+                <div class="w-20 md:w-28 shrink-0 border-r-2 border-red-300"></div>
+                <p class="px-4 py-6 text-gray-500">No transactions yet. Scan your libreta to add some!</p>
+            </div>
+        {% endfor %}
+
+        <!-- Empty lines, only when there's nothing to show -->
+        {% if not transactions %}
+        <div class="flex h-10 border-b border-sky-100">
+            <div class="w-20 md:w-28 shrink-0 border-r-2 border-red-300"></div>
+        </div>
+        <div class="flex h-10">
+            <div class="w-20 md:w-28 shrink-0 border-r-2 border-red-300"></div>
+        </div>
+        {% endif %}
+    </div>
+
+</div>
+{% endblock %}
