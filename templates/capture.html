@@ -1,6 +1,6 @@
 {% extends "layout.html" %}
 
-{% block title %}Scan{% endblock %}
+{% block title %}Capture{% endblock %}
 
 {# No navbar or footer on this page #}
 {% block nav %}{% endblock %}
@@ -23,6 +23,13 @@
 
         <!-- Hint -->
         <p class="pointer-events-none absolute top-6 inset-x-0 text-center text-sm font-medium text-white">Fit the whole page in the frame</p>
+
+        <!-- Loading screen while the AI reads the photo (hidden until "Use photo") -->
+        <div id="loading" class="hidden absolute inset-0 flex-col items-center justify-center gap-4 bg-black/60 text-white">
+            <span class="size-12 rounded-full border-4 border-white/30 border-t-white animate-spin"></span>
+            <p class="font-semibold">Reading your libreta...</p>
+            <p class="text-sm text-white/70">This takes a few seconds</p>
+        </div>
 
         <!-- Bottom buttons -->
         <div class="absolute inset-x-0 bottom-0 flex justify-center pb-8">
@@ -85,6 +92,12 @@
         captureButton.classList.add("hidden");
         photo.classList.remove("hidden");
         choices.classList.replace("hidden", "flex");
+    });
+
+    // Use photo: show the loading screen while the form sends (the page changes when the AI is done)
+    choices.addEventListener("submit", function () {
+        choices.classList.replace("flex", "hidden");
+        document.getElementById("loading").classList.replace("hidden", "flex");
     });
 
     // Retake: go back to the live camera

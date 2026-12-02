@@ -1,14 +1,24 @@
+import datetime
 import os
 import sqlite3
 
+from dotenv import load_dotenv
 from flask import Flask, flash, g, redirect, render_template, request, session, url_for
+from openai import APIError
 from werkzeug.security import check_password_hash, generate_password_hash
 
-from helpers import login_required, logout_required, usd
+from helpers import login_required, logout_required, process_image, usd
 
+# Load environment variables
+load_dotenv()
+
+# Initialize app
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET")
+
+# Add USD function and memory size to our Flask app so photos don't crash the app
 app.jinja_env.filters["usd"] = usd
+app.config["MAX_FORM_MEMORY_SIZE"] = 10 * 1024 * 1024
 
 # Database setup
 DATABASE = os.path.join(app.root_path, "libreta.db")
@@ -116,32 +126,117 @@ def home():
     db = get_db()
     name = db.execute("SELECT name FROM users WHERE id = ?", (session["user_id"],)).fetchone()["name"]
 
-    return render_template("home.html", name=name)
+    # Calculate amount due
+    due_cents = db.execute("SELECT SUM(value_cents) FROM transactions WHERE customer_id IN (SELECT id FROM customers WHERE owner_id = ?)", (session["user_id"],)).fetchone()["SUM(value_cents)"]
+
+    # Get recent transactions
+    transactions = db.execute("""
+        SELECT customers.name AS name, note, date(transactions.occurred_at) AS day, transactions.value_cents / 100.0 AS amount
+        FROM transactions JOIN customers ON customers.id = transactions.customer_id
+        WHERE customers.owner_id = ?
+        ORDER BY transactions.occurred_at DESC
+        LIMIT 5
+        """, (session["user_id"],)).fetchall()
+
+    return render_template("home.html", name=name, due_cents=due_cents, transactions=transactions)
 
 # Transactions
 @app.route("/transactions")
 @login_required
 def transactions():
-    ### 
-    # transactions = [
-    #     {"name": "María Gómez",   "note": "Rice, oil and eggs", "day": "Today",     "amount": 850},
-    #     {"name": "José Ramírez",  "note": "Partial payment",    "day": "Yesterday", "amount": -1200},
-    #     {"name": "Carmen Torres", "note": "Bread and milk",     "day": "Yesterday", "amount": 320},
-    #     {"name": "Luis Herrera",  "note": "Sodas and snacks",   "day": "Nov 29",    "amount": 540},
-    #     {"name": "María Gómez",   "note": "Paid in full",       "day": "Nov 28",    "amount": -2000},
-    # ]
-    ###
-
-    return render_template("transactions.html")
+    # Get user's transactions
+    db = get_db()
+    transactions = db.execute("""
+        SELECT customers.name AS name, note, date(transactions.occurred_at) AS day, transactions.value_cents / 100.0 AS amount
+        FROM transactions JOIN customers ON customers.id = transactions.customer_id
+        WHERE customers.owner_id = ?
+        ORDER BY transactions.occurred_at DESC
+        """, (session["user_id"],)).fetchall()
+    
+    return render_template("transactions.html", transactions=transactions)
 
 # Clients
 @app.route("/clients")
 @login_required
 def clients():
-    return render_template("clients.html")
+    # Fetch clients
+    db = get_db()
+    clients = db.execute("""
+        SELECT name, phone_number, COALESCE(SUM(transactions.value_cents), 0) / 100.0 AS balance
+        FROM customers
+        LEFT JOIN transactions ON transactions.customer_id = customers.id
+        WHERE customers.owner_id = ?
+        GROUP BY customers.id
+        ORDER BY customers.name
+        """, (session["user_id"],))
+    return render_template("clients.html", clients=clients)
 
-# Capture
-@app.route("/capture")
+# Account
+@app.route("/account")
+@login_required
+def account():
+    return render_template("account.html")
+
+# Capture: take picture & process for review
+@app.route("/capture", methods=["GET", "POST"])
 @login_required
 def capture():
-    return render_template('capture.html')
+    if request.method == "POST":
+        # Validate photo in request
+        photo = request.form.get("photo")
+        if not photo or not photo.startswith("data:image/"):
+            return "No valid photo received", 400
+
+        # Get customers linked to user
+        db = get_db()
+        clients = db.execute("SELECT id, name FROM customers WHERE owner_id = ?", (session["user_id"],)).fetchall()
+
+        # Process image using LLM
+        try:
+            analysis = process_image(photo, clients)
+        except APIError as e:
+            return f"AI API Error: {e}", 502
+            
+        # Render a results template (or pass the analysis back)
+        return render_template("review.html", analysis=analysis)
+    else:
+        return render_template('capture.html')
+
+# Confirm: save data
+@app.route("/confirm", methods=["POST"])
+@login_required
+def confirm():
+    # Get all lists from the form
+    client_ids = request.form.getlist("client_id")
+    names = request.form.getlist("client_name")
+    kinds = request.form.getlist("kind")
+    amounts = request.form.getlist("amount")
+    dates = request.form.getlist("date")
+    notes = request.form.getlist("note")
+
+    # Create a database connection
+    db = get_db()
+    
+    # Zip the data (unify all lists) and iterate over it
+    for client_id, name, kind, amount, date, note in zip(client_ids, names, kinds, amounts, dates, notes):
+        # If transaction is not linked to a client, create it
+        # If it is linked, verify user owns the client. If they don't, skip
+        if client_id == "":
+            client_id = db.execute("INSERT INTO customers (name, owner_id) VALUES (?, ?)", (name, session["user_id"])).lastrowid
+        else:
+            client = db.execute("SELECT id FROM customers WHERE id = ? AND owner_id = ?", (client_id, session["user_id"])).fetchone()
+            if client == None:
+                continue
+
+        # Convert to number and, if payment, change to negative
+        amount = float(amount)
+        if kind == "payment":
+            amount = - amount
+
+        # Store transaction
+        db.execute("INSERT INTO transactions (customer_id, value_cents, note, occurred_at) VALUES (?, ?, ?, ?)", (client_id, round(amount * 100), note or None, date or datetime.date.today().isoformat()))
+
+    # Commit all changes and redirect
+    db.commit()
+    flash("Saved!")
+    return redirect(url_for('home'))

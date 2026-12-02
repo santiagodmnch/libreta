@@ -10,7 +10,7 @@
         <div>
             <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-none">Hi, {{ name }}</h1>
             <p class="mt-6 text-lg md:text-xl font-medium opacity-70">You're owed</p>
-            <p class="text-5xl md:text-7xl font-extrabold tracking-tight leading-none">$5,000</p>
+            <p class="text-5xl md:text-7xl font-extrabold tracking-tight leading-none">{{ ((due_cents or 0) / 100) | usd }}</p>
         </div>
 
         <!-- Buttons (! so the icon size overrides material's default) -->
@@ -23,7 +23,7 @@
                 <span class="material-symbols-rounded text-4xl!">payments</span>
                 Transactions
             </a>
-            <a class="flex flex-col items-start gap-2 rounded-2xl bg-white p-5 md:p-6 font-semibold text-lg hover:bg-paper" href="/clients">
+            <a class="flex flex-col items-start gap-2 rounded-2xl bg-white p-5 md:p-6 font-semibold text-lg hover:bg-paper" href="{{ url_for('clients') }}">
                 <span class="material-symbols-rounded text-4xl!">group</span>
                 Clients
             </a>
@@ -67,21 +67,23 @@
                 </div>
 
                 <div class="flex flex-1 min-w-0 items-center gap-3 px-4 py-3">
+                    <!-- Initials (works for one-word names too) -->
+                    {% set words = transaction.name.split() %}
                     {% if transaction.amount > 0 %}
                         <!-- Borrowed -->
                         <span class="size-10 shrink-0 rounded-full bg-red-50 text-red-700 grid place-items-center text-xs font-bold">
-                            {{ transaction.name.split()[0][0] }}{{ transaction.name.split()[1][0] }}
+                            {{ words[0][0] }}{% if words | length > 1 %}{{ words[1][0] }}{% endif %}
                         </span>
                     {% else %}
                         <!-- Paid -->
                         <span class="size-10 shrink-0 rounded-full bg-green-50 text-green-700 grid place-items-center text-xs font-bold">
-                            {{ transaction.name.split()[0][0] }}{{ transaction.name.split()[1][0] }}
+                            {{ words[0][0] }}{% if words | length > 1 %}{{ words[1][0] }}{% endif %}
                         </span>
                     {% endif %}
 
                     <div class="flex-1 min-w-0">
                         <p class="font-medium truncate">{{ transaction.name }}</p>
-                        <p class="text-sm text-gray-500 truncate">{{ transaction.note }}</p>
+                        <p class="text-sm text-gray-500 truncate">{{ transaction.note or '' }}</p>
                     </div>
 
                     {% if transaction.amount > 0 %}

@@ -84,29 +84,5 @@
         </div>
         {% endif %}
     </div>
-
-    <!-- Pagination -->
-    {% if pages and pages > 1 %}
-        <div class="flex items-center justify-between gap-4">
-            {% if page > 1 %}
-                <a class="btn btn-outline flex items-center gap-1" href="{{ url_for('clients', page=page - 1) }}">
-                    <span class="material-symbols-rounded text-lg!">arrow_back</span>Previous
-                </a>
-            {% else %}
-                <span></span>
-            {% endif %}
-
-            <p class="text-sm text-gray-500">Page {{ page }} of {{ pages }}</p>
-
-            {% if page < pages %}
-                <a class="btn btn-outline flex items-center gap-1" href="{{ url_for('clients', page=page + 1) }}">
-                    Next<span class="material-symbols-rounded text-lg!">arrow_forward</span>
-                </a>
-            {% else %}
-                <span></span>
-            {% endif %}
-        </div>
-    {% endif %}
-
 </div>
 {% endblock %}

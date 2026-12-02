@@ -57,7 +57,7 @@
 
                     <div class="flex-1 min-w-0">
                         <p class="font-medium truncate">{{ transaction.name }}</p>
-                        <p class="text-sm text-gray-500 truncate">{{ transaction.note }}</p>
+                        <p class="text-sm text-gray-500 truncate">{{ transaction.note or '' }}</p>
                     </div>
 
                     <!-- Borrowed = red +, paid = green − -->
