@@ -44,8 +44,8 @@ def login_required(f):
     return decorated_function
 
 
-# Function to format numbers as USD values: 1200 -> $1,200
-def usd(value):
+# Function to format numbers as currency values: 1200 -> $1,200.00
+def currency(value):
     return f"${value:,.2f}"
 
 
@@ -62,23 +62,21 @@ def logout_required(f):
 
 # Function to process libreta images and turn them into structured data
 def process_image(photo, clients):
-    # Read the prompt (it's next to this file)
+    # Read the prompt
     with open(os.path.join(os.path.dirname(__file__), "IMAGE_PROMPT.md")) as file:
         prompt = file.read()
 
     # Add today's date so the model knows the year
     prompt += f"\n\n## Today's date\n\n{date.today()}\n"
 
-    # Add the shop's clients, one per line like "3: Marta Gómez"
+    # Add the user's clients as id: name
     prompt += "\n## Existing clients\n\n"
     for client in clients:
         prompt += f"{client['id']}: {client['name']}\n"
     if not clients:
         prompt += "None yet. No client IDs\n"
 
-    print(prompt)
-
-    # Made here and not at the top so .env is already loaded by app.py
+    # Created here so .env is already loaded
     client = OpenAI(
         base_url=os.environ.get("AI_BASE_URL"),
         api_key=os.environ.get("AI_API_KEY")

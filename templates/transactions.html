@@ -11,7 +11,10 @@
             <span class="material-symbols-rounded text-lg!">arrow_back</span>
             <span class="group-hover:underline underline-offset-4">Home</span>
         </a>
-        <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight leading-none">Transactions</h1>
+        <div class="flex items-center justify-between">
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight leading-none">Transactions</h1>
+            <button class="btn" onclick="document.getElementById('add-modal').showModal()">Add new</button>
+        </div>
     </div>
 
     <!-- Notebook -->
@@ -45,7 +48,7 @@
                 </div>
 
                 <div class="flex flex-1 min-w-0 items-center gap-3 px-4 py-3">
-                    <!-- Initials (works for one-word names too) -->
+                    <!-- Initials -->
                     {% set words = transaction.name.split() %}
                     {% if transaction.amount > 0 %}
                         <span class="size-10 shrink-0 rounded-full bg-red-50 text-red-700 grid place-items-center text-xs font-bold">
@@ -62,12 +65,80 @@
 
                     <!-- Borrowed = red +, paid = green − -->
                     {% if transaction.amount > 0 %}
-                        <span class="font-mono font-semibold text-red-600">+{{ transaction.amount | usd }}</span>
+                        <span class="font-mono font-semibold text-red-600">+{{ transaction.amount | currency }}</span>
                     {% else %}
-                        <span class="font-mono font-semibold text-green-600">−{{ (-transaction.amount) | usd }}</span>
+                        <span class="font-mono font-semibold text-green-600">−{{ (-transaction.amount) | currency }}</span>
                     {% endif %}
+
+                    <!-- Edit button -->
+                    <button onclick="document.getElementById('edit--{{ transaction.id }}').showModal()">
+                        <span class="material-symbols-rounded text-lg! text-gray-500">edit</span>
+                    </button>
                 </div>
             </div>
+
+            <!-- Edit modal per transaction -->
+            <dialog id="edit--{{ transaction.id }}" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 shadow-xl backdrop:bg-black/40">
+
+                <!-- Title + close -->
+                <div class="flex items-start justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl font-bold">Edit {{ transaction.name }}'s transaction</h2>
+                    </div>
+                    <!-- Closes the dialog -->
+                    <form method="dialog">
+                        <button class="grid size-8 place-items-center rounded-full text-gray-500 hover:bg-gray-100">
+                            <span class="material-symbols-rounded">close</span>
+                        </button>
+                    </form>
+                </div>
+
+                <form action="{{ url_for('transactions_api') }}" method="post" class="mt-5 flex flex-col gap-4">
+                    <input type="hidden" name="id" value="{{ transaction.id }}">
+
+                    <label class="flex flex-col gap-1 text-sm font-semibold">
+                        Client
+                        <select class="input font-normal" name="client_id">
+                            {% for client in clients %}
+                                <option value="{{ client.id }}" {% if client.id == transaction.customer_id %}selected{% endif %}>{{ client.name }}</option>
+                            {% endfor %}
+                        </select>
+                    </label>
+
+                    <!-- Credit or payment -->
+                    <label class="flex flex-col gap-1 text-sm font-semibold">
+                        Type
+                        <select class="input font-normal" name="kind">
+                            <option value="credit" {% if transaction.amount > 0 %}selected{% endif %}>Took on credit</option>
+                            <option value="payment" {% if transaction.amount < 0 %}selected{% endif %}>Paid</option>
+                        </select>
+                    </label>
+
+                    <label class="flex flex-col gap-1 text-sm font-semibold">
+                        Amount
+                        <input class="input font-normal font-mono" name="amount" type="number" step="0.01" min="0.01" value="{{ transaction.amount | abs }}" required>
+                    </label>
+
+                    <label class="flex flex-col gap-1 text-sm font-semibold">
+                        Date
+                        <input class="input font-normal" name="date" type="date" value="{{ transaction.day }}" required>
+                    </label>
+
+                    <label class="flex flex-col gap-1 text-sm font-semibold">
+                        Note
+                        <input class="input font-normal" name="note" value="{{ transaction.note or '' }}" placeholder="What they took">
+                    </label>
+
+                    <!-- Buttons -->
+                    <div class="mt-2 flex items-center justify-between">
+                        <button class="group flex items-center gap-1 text-sm font-semibold text-red-600" name="action" value="delete" formnovalidate>
+                            <span class="material-symbols-rounded text-lg!">delete</span>
+                            <span class="group-hover:underline underline-offset-4">Delete</span>
+                        </button>
+                        <button class="btn bg-black text-white" name="action" value="save">Save</button>
+                    </div>
+                </form>
+            </dialog>
         {% else %}
             <!-- No transactions yet -->
             <div class="flex border-b border-sky-100 last:border-b-0">
@@ -87,28 +158,64 @@
         {% endif %}
     </div>
 
-    <!-- Pagination -->
-    {% if pages and pages > 1 %}
-        <div class="flex items-center justify-between gap-4">
-            {% if page > 1 %}
-                <a class="btn btn-outline flex items-center gap-1" href="{{ url_for('transactions', page=page - 1) }}">
-                    <span class="material-symbols-rounded text-lg!">arrow_back</span>Newer
-                </a>
-            {% else %}
-                <span></span>
-            {% endif %}
+    <!-- Add modal -->
+    <dialog id="add-modal" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 shadow-xl backdrop:bg-black/40">
 
-            <p class="text-sm text-gray-500">Page {{ page }} of {{ pages }}</p>
-
-            {% if page < pages %}
-                <a class="btn btn-outline flex items-center gap-1" href="{{ url_for('transactions', page=page + 1) }}">
-                    Older<span class="material-symbols-rounded text-lg!">arrow_forward</span>
-                </a>
-            {% else %}
-                <span></span>
-            {% endif %}
+        <!-- Title + close -->
+        <div class="flex items-start justify-between gap-4">
+            <div>
+                <h2 class="text-xl font-bold">Add a transaction</h2>
+            </div>
+            <!-- Closes the dialog -->
+            <form method="dialog">
+                <button class="grid size-8 place-items-center rounded-full text-gray-500 hover:bg-gray-100">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            </form>
         </div>
-    {% endif %}
 
+        <form action="{{ url_for('transactions_api') }}" method="post" class="mt-5 flex flex-col gap-4">
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+                Client
+                <select class="input font-normal" name="client_id" required>
+                    <option value="" disabled selected>Choose a client</option>
+                    {% for client in clients %}
+                        <option value="{{ client.id }}">{{ client.name }}</option>
+                    {% endfor %}
+                </select>
+                {% if not clients %}
+                    <span class="font-normal text-gray-500">Add a client on the <a class="underline" href="{{ url_for('clients') }}">Clients</a> page first.</span>
+                {% endif %}
+            </label>
+
+            <!-- Credit or payment -->
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+                Type
+                <select class="input font-normal" name="kind">
+                    <option value="credit">Took on credit</option>
+                    <option value="payment">Paid</option>
+                </select>
+            </label>
+
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+                Amount
+                <input class="input font-normal font-mono" name="amount" type="number" step="0.01" min="0.01" placeholder="0.00" required>
+            </label>
+
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+                Date
+                <input class="input font-normal" name="date" type="date" value="{{ today }}" required>
+            </label>
+
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+                Note
+                <input class="input font-normal" name="note" placeholder="What they took">
+            </label>
+
+            <div class="mt-2 flex justify-end">
+                <button class="btn bg-black text-white" name="action" value="add">Add</button>
+            </div>
+        </form>
+    </dialog>
 </div>
 {% endblock %}

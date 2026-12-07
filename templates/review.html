@@ -22,7 +22,7 @@
             <a class="btn bg-black text-white" href="{{ url_for('capture') }}">Try again</a>
         </div>
     {% else %}
-        <!-- Count entries with a client_id (linked) and with certain = false (unsure) -->
+        <!-- Count linked and unsure entries -->
         {% set linked = analysis.entries | selectattr("client_id") | list | length %}
         {% set unsure = analysis.entries | rejectattr("certain") | list | length %}
 
@@ -32,7 +32,7 @@
             Please review before saving.
         </p>
 
-        <!-- Every row uses the same input names, so Python gets them as lists with request.form.getlist() -->
+        <!-- Same input names in every row, read with getlist() -->
         <form action="{{ url_for('confirm') }}" method="post" class="flex flex-col gap-3">
 
             <!-- Notebook -->
@@ -54,14 +54,13 @@
                     <h2 class="px-4 py-3 font-semibold">What we read</h2>
                 </div>
 
-                <!-- One row per entry, yellow if the AI wasn't sure -->
+                <!-- Entries, yellow if unsure -->
                 {% for entry in analysis.entries %}
                     <div class="entry flex border-b border-sky-100 last:border-b-0 {% if not entry.certain %}bg-brand/10{% endif %}">
 
-                        <!-- Margin: entry number + remove button -->
+                        <!-- Number + remove -->
                         <div class="w-12 md:w-16 shrink-0 flex flex-col items-center gap-2 border-r-2 border-red-300 pt-4 font-mono text-xs text-gray-400">
                             {{ loop.index }}
-                            <!-- Removes this row from the page so it doesn't get sent -->
                             <button class="text-gray-400 hover:text-red-600" type="button" onclick="this.closest('.entry').remove()">
                                 <span class="material-symbols-rounded text-lg!">delete</span>
                             </button>
@@ -72,9 +71,8 @@
                                 <p class="text-sm font-semibold">Hard to read, double-check this one</p>
                             {% endif %}
 
-                            <!-- 2 columns on mobile, everything in one line on desktop -->
                             <div class="grid grid-cols-2 md:grid-cols-5 gap-2">
-                                <!-- The client the AI matched, or a new one with the name it read -->
+                                <!-- Matched client, or a new one -->
                                 <select class="input bg-white font-semibold col-span-2 md:col-span-1" name="client_id">
                                     <option value="">New client: {{ entry.client_name or "" }}</option>
                                     {% for client in clients %}
@@ -83,7 +81,7 @@
                                 </select>
                                 <input name="client_name" type="hidden" value="{{ entry.client_name or '' }}">
 
-                                <!-- Credit or payment (the amount is always positive) -->
+                                <!-- Credit or payment -->
                                 <select class="input bg-white" name="kind">
                                     <option value="credit" {% if entry.amount > 0 %}selected{% endif %}>Took on credit</option>
                                     <option value="payment" {% if entry.amount < 0 %}selected{% endif %}>Paid</option>
@@ -98,7 +96,7 @@
                 {% endfor %}
             </div>
 
-            <!-- Save or throw it all away -->
+            <!-- Buttons -->
             <div class="flex justify-end gap-3 mt-3">
                 <a class="btn btn-outline" href="{{ url_for('home') }}">Discard</a>
                 <button class="btn bg-black text-white" type="submit">Save entries</button>

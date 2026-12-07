@@ -11,7 +11,10 @@
             <span class="material-symbols-rounded text-lg!">arrow_back</span>
             <span class="group-hover:underline underline-offset-4">Home</span>
         </a>
-        <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight leading-none">Clients</h1>
+        <div class="flex items-center justify-between">
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight leading-none">Clients</h1>
+            <button class="btn" onclick="document.getElementById('add-modal').showModal()">Add new</button>
+        </div>
     </div>
 
     <!-- Notebook -->
@@ -35,9 +38,9 @@
 
         <!-- Rows -->
         {% for client in clients %}
-            <div class="flex border-b border-sky-100 last:border-b-0">
+            <a href="{{ url_for('client', client_id=client.id) }}" class="flex border-b border-sky-100 last:border-b-0 hover:bg-paper">
 
-                <!-- Letter, like an address book (only on first name with that letter) -->
+                <!-- First letter, only on the first name with it -->
                 <div class="w-20 md:w-28 shrink-0 border-r-2 border-red-300 pl-2 md:pl-5 pt-4 font-mono text-xs text-gray-400">
                     {% if loop.changed(client.name[0] | upper) %}
                         {{ client.name[0] | upper }}
@@ -45,7 +48,7 @@
                 </div>
 
                 <div class="flex flex-1 min-w-0 items-center gap-3 px-4 py-3">
-                    <!-- Initials (works for one-word names too) -->
+                    <!-- Initials -->
                     {% set words = client.name.split() %}
                     <span class="size-10 shrink-0 rounded-full bg-paper border border-brand grid place-items-center text-xs font-bold">
                         {{ words[0][0] }}{% if words | length > 1 %}{{ words[1][0] }}{% endif %}
@@ -58,14 +61,17 @@
 
                     <!-- Owes = red, all paid = gray, paid extra = green -->
                     {% if client.balance > 0 %}
-                        <span class="font-mono font-semibold text-red-600">{{ client.balance | usd }}</span>
+                        <span class="font-mono font-semibold text-red-600">{{ client.balance | currency }}</span>
                     {% elif client.balance == 0 %}
                         <span class="text-sm font-medium text-gray-400">All paid</span>
                     {% else %}
-                        <span class="font-mono font-semibold text-green-600">−{{ (-client.balance) | usd }}</span>
+                        <span class="font-mono font-semibold text-green-600">−{{ (-client.balance) | currency }}</span>
                     {% endif %}
+
+                    <!-- View client -->
+                    <span class="material-symbols-rounded text-lg! text-gray-500">visibility</span>
                 </div>
-            </div>
+            </a>
         {% else %}
             <!-- No clients yet -->
             <div class="flex border-b border-sky-100 last:border-b-0">
@@ -84,5 +90,34 @@
         </div>
         {% endif %}
     </div>
+    <!-- Add modal -->
+    <dialog id="add-modal" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 shadow-xl backdrop:bg-black/40">
+
+        <!-- Title + close -->
+        <div class="flex items-start justify-between gap-4">
+            <h2 class="text-xl font-bold">Add a client</h2>
+            <form method="dialog">
+                <button class="grid size-8 place-items-center rounded-full text-gray-500 hover:bg-gray-100">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            </form>
+        </div>
+
+        <form action="{{ url_for('clients_api') }}" method="post" class="mt-5 flex flex-col gap-4">
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+                Name
+                <input class="input font-normal" name="name" placeholder="Rosa" required>
+            </label>
+
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+                Phone (optional)
+                <input class="input font-normal" name="phone_number" type="tel" placeholder="55 1234 5678">
+            </label>
+
+            <div class="mt-2 flex justify-end">
+                <button class="btn bg-black text-white" name="action" value="add">Add</button>
+            </div>
+        </form>
+    </dialog>
 </div>
 {% endblock %}

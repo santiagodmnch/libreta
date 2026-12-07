@@ -1,21 +1,43 @@
-2. DESIGN.md: How and Why You Built It
-Whereas your README.md is a user’s manual, your DESIGN.md is a technical tour of your project under its hood. Write it for a fellow programmer who has taken CS50: someone who doesn’t need basic concepts explained but who has never seen your code.
+# Design
+## Overview
+Libreta is a Flask application that uses SQLite for data, Jinja for rendering templates, and Tailwind for styling. It uses the openai library and a third-party AI endpoint to process images.
 
-Be specific. Refer to your actual files, functions, routes, and tables by name (e.g., “score() in helpers.py”). Generic statements like “I used Flask because it is a popular framework” tell us little; statements like “I store each user’s history in a separate history table, rather than in a column of users, so that…” tell us a lot.
+### Important Files
+* `app.py` contains all of the application's routes and orchestrates all data modifications. It uses helpers.py for image processing and some authentication functionalities.
+* `helpers.py` contains authentication restriction functions like the `login_required()`. function and the main image processing function, `process_image()`, which turns the image of the notebook into structured JSON.
+* `IMAGE_PROMPT.md` contains the instructions given to the Large Language Model alongside the image input to convert images into structured data.
+* `schema.sql` contains the app's three tables: users, transactions, and customers.
 
-Your DESIGN.md must include a section for each of the below.
+### The Image Processing Flow
+1. The user captures an image of their notebook using our `capture()` route in `app.py`. The `capture.html` template includes a video element with a live stream of the user's camera and a JavaScript function that draws the stream onto a canvas when the capture button is clicked.
+2. The image is sent by the form in `capture.html` as a POST request to the `capture()` function. This function then gets the signed in user's clients and passes the received image (as base64) and the client list to the `process_image()` function in helpers.py
+3. The `process_image()` function builds the prompt by attaching the current date, the clients list, and the `IMAGE_PROMPT.md` content. Then, it calls on the `client.responses.create()` function from `openai` to call upon the LLM. The LLM is provided a JSON schema, the prompt, and the image. Its response is returned with json.loads() which transforms the JSON response into a Python dictionary.
+4. Now back to the `capture()` function, the user is directed to a rendered version of `review.html` that includes the data processed by the LLM. Here, the user can confirm and edit any fields that the vision model recognized.
+5. After confirming the data in `review.html`, a POST request is performed and processed by the `confirm()` function, which zips (pairs up the items at the same index of multiple lists) the data from the form and saves it to our database. The user is redirected to the home page.
 
-Overview. How your project is structured. What are its main files or components, what is each responsible for, and how do they fit together? (A diagram is welcome but not required.)
-Key design decisions. At least three significant decisions you made. For each, explain what you chose, what alternatives you considered, why you chose as you did, and what tradeoffs you accepted. Decisions might involve your choice of language or framework, how you structured your data or database, how you organized your code, how you handled a tricky feature, or what you chose to leave out.
-A challenge you overcame. Describe at least one bug or problem that took real effort to solve: what the symptom was, how you figured out its cause, and how you fixed it.
-Looking back. What would you do differently if you started over, and what would you add with more time?
-AI disclosure. How you used AI tools, if at all. Specifically:
-Which tools you used, and for what (e.g., brainstorming, learning a new library, debugging, generating boilerplate, writing features, writing documentation).
-Two or three representative examples of your use of AI. For each, briefly summarize what you asked, what you got back, and what you did with it: did you use it as-is, modify it, or reject it, and why?
-Which parts of your project, if any, are substantially AI-generated.
-If you didn’t use AI at all, you should indicate so as well.
-In your code itself, please cite any substantial AI-generated code with a comment, just as you would cite code from any other source. For example:
+## Key Design Decisions
+* **Storing quantities as integers:** I chose to store each transaction's value in a field called `value_cents` that accepts integer values. I chose to do this because most if not all day-to-day transactions won't include more than two decimal digits, and because it simplified the handling of this data (not having to deal with very long decimals). The alternative to this could have been to use floats, but I found that this would not work since floats cannot store decimals exactly, and the tiny errors with data manipulation could add up. The tradeoff here was that every query has to divide the value by 100, and that every form has to multiply by 100 and use `round()`
+* **Using positive and negative integers to represent payments and credit**: What distinguishes transactions where the store owner gave the customer a credit from those where the customer paid back a debt is the sign of the `value_cents` field. I chose this so as not to have additional fields, and because it would allow me to use the SUM function to calculate how much the business is owed. The alternative would have been to add a `kind` field separating credits from payments, but I found this to not be worthwile given the utility of being able to use the SUM function. The tradeoff here was that forms have to show amounts with a dropdown for credits/payments that we have to interpret as the sign to the integer given by the amount field. The other tradeoff is that we constistently check that `value_cents` is not 0, since that would not be either a credit or a payment.
+* **Using a schema for LLM output and passing the clients list**: In `helpers.py`, the LLM uses a strict schema for its responses and is given a list of all of the user's clients. I chose this because the schema prevents errors caused by malformed responses, and because passing a clients list allows the LLM to relate purchases to existing customers. The user can override this linking in the review page. The alternative would have been to ask the model to output JSON in the prompt or to use plain JSON mode. The problem with these is that either could result in misnamed fields. The tradeoff is that since the whole client list is fed into the prompt, their cost grows as a shop gets more clients.
 
-# The following function was generated with the help of ChatGPT and then modified to…
+## A Challenge I Overcame
+While testing the image processing, I wrote down in a notebook two transactions from the same customer (one where they borrowed and one where they paid). After capturing the image and saving the data, I found that this created two separate client records instead of the expected behavior of linking both transactions to the same customer. 
+To find the cause fo the issue, I had to review the code since there was no error message or log that would point to what was happening. I looked, specifically, at the `confirm()` function in `app.py` since that is the one that adds the data from the `review.html` page to the database.
+I found that the problem was that I'd coded the function to run one SQL query to `INSERT` for every row in the zipped `review.html` form data. The result of this was that it was running two different `INSERT` statements into `customers` for the one customer's transactions.
+The fix for the problem was quite straightforward: I added a `SELECT` query to reuse the `id` field if there was a customer registered under the same name as the row's `name` value. This fixed the issue since now, the first row would create the customer, and the second row would reuse the `id` created from the first row. This also tracked with the app's expected behavior, since the `IMAGE_PROMPT.md` file already instructed the LLM to link transactions by customer's names.
 
-I used AI to improve the site's UI. For example, the home.html page includes Tailwind classes that ChatGPT drafted and I modified to achieve it's final look. AI was also used for debugging
+## AI Disclosure
+AI was used throughout the development process to improve the site's frontend and solve questions regarding the implementation of certain functions. AI was also used to proofread and format the accompanying documentation for the project.
+
+I used the AI Agent feature in the Zed IDE to ask questions about code and prompt the model to improve frontend by adding Tailwind classes or to ask questions about how some functions are implemented, and in some occasions, to have it edit Python code.
+
+### Examples
+* For the `index.html` hero section, I created a barebones sketch of what I wanted it to look like and say using basic Tailwind classes, and then, I used AI to improve its appearance and make it more responsive to different sizes. I later created components below the hero section using AI to explain the app's features. I generated the notebook capture image using OpenAI's Image 2.6 model.
+* I wrote the `confirm()` route in `app.py` myself, and then it crashed with a `sqlite3.OperationalError: incomplete input`. I asked AI what was wrong and it pointed out that my `INSERT` was missing the `VALUES (?, ?. ?, ?)` part, that I had misspelled `occurred_at`, and that `amount = -amount` would crash since the form's values were strings. I used these explanations to fix the implementation of the function.
+* I used AI to generate the frontend entirely for the `clients.html` and `transactions.html` pages, but wired them up manually. I did change some details from the pages through both manual edits and iteration with the AI like changing the initials for clients and adding the cross button to the add and edit modals instead of having a "Delete" button. I particularily liked the notebook table component AI generated for these pages, so I implemented it across the site.
+
+## Looking Back
+* If I started over, I would structure the database differently so that each user can own businesses which own customers and transactions. This would allow me to add features like multiple people being able to edit and perform actions on one business' data.
+* I would revisit my choice to use Tailwind and Jinja templates to see if I could achieve a leaner and snappier design
+* If I had more time, I would add the multi-account business feature I mentioned previously, but also I would add being able to capture multiple pages at once (useful for first-time setup), and a better `review.html` page since I feel like it's sometimes not clear.
+* While LLM transctiption works well for most uses, I would like to have tested maybe giving the LLM a history of recent transactions and recent changes so that it could reason on those and prevent duplicates. This could be useful, for example, if a business owner scans the page in the morning and then in the afternoon.

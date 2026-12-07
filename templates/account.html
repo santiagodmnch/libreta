@@ -11,14 +11,38 @@
             <span class="material-symbols-rounded text-lg!">arrow_back</span>
             <span class="group-hover:underline underline-offset-4">Home</span>
         </a>
-        <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight leading-none">Account</h1>
+        <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight leading-none">Manage your account</h1>
     </div>
 
     <!-- Details form -->
     <form method="POST" class="flex flex-col card">
-        <label for="{{ name }}" class="text-sm font-medium text-gray-700">Name</label>
-        <input name="name" type="text" class="input" placeholder="Name" autofocus>
+        <h1 class="text-2xl font-semibold mb-2">Personal details</h1>
+            
+        <label for="name" class="text-sm font-medium text-gray-700">Name</label>
+        <input id="name" name="name" type="text" class="input" placeholder="Name" value="{{ user.name }}" autofocus>
+        <label for="store_name" class="mt-4 text-sm font-medium text-gray-700">Store name</label>
+        <input id="store_name" name="store_name" type="text" class="input" placeholder="Store name" value="{{ user.store_name }}">
+        <label for="email" class="mt-4 text-sm font-medium text-gray-700">Email</label>
+        <input id="email" name="email" type="email" class="input" placeholder="Email address" value="{{ user.email }}">
+        <label for="phone_number" class="mt-4 text-sm font-medium text-gray-700">Phone number</label>
+        <input id="phone_number" name="phone_number" type="tel" class="input" placeholder="Phone number" value="{{ user.phone_number or '' }}">
+
         <button type="submit" class="btn mt-4">Save</button>
+    </form>
+
+    <!-- Password form -->
+    <form method="POST" class="flex flex-col card">
+        <input type="hidden" name="action" value="password">
+
+        <h1 class="text-2xl font-semibold mb-2">Change password</h1>
+        <label for="current_password" class="text-sm font-medium text-gray-700">Current password</label>
+        <input id="current_password" name="current_password" type="password" class="input" placeholder="Current password" autocomplete="current-password">
+        <label for="password" class="mt-4 text-sm font-medium text-gray-700">New password</label>
+        <input id="password" name="password" type="password" class="input" placeholder="New password" autocomplete="new-password">
+        <label for="password_confirm" class="mt-4 text-sm font-medium text-gray-700">New password (confirm)</label>
+        <input id="password_confirm" name="password_confirm" type="password" class="input" placeholder="New password" autocomplete="new-password">
+
+        <button type="submit" class="btn mt-4">Change password</button>
     </form>
 </div>
 {% endblock %}

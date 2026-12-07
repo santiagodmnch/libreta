@@ -20,8 +20,12 @@
             </p>
 
             <div class="flex gap-4">
+                {% if session["user_id"] %}
+                <a class="btn bg-black text-white" href="{{ url_for('home') }}">Go home</a>
+                {% else %}
                 <a class="btn bg-black text-white" href="{{ url_for('signup') }}">Start now</a>
                 <a class="btn btn-outline" href="{{ url_for('login') }}">Log in</a>
+                {% endif %}
             </div>
         </div>
     </section>
@@ -67,7 +71,7 @@
         <div class="rounded-3xl border border-black/15 bg-white md:col-span-3">
             <h2 class="px-6 pt-6 md:px-8 md:pt-8 text-2xl md:text-3xl font-extrabold tracking-tight">How Libreta works</h2>
 
-            <!-- Steps, with lines between them -->
+            <!-- Steps -->
             <div class="grid mt-4 sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-black/10">
                 <div class="p-6 md:p-8">
                     <p class="text-5xl font-extrabold">1</p>

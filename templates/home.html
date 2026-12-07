@@ -10,10 +10,10 @@
         <div>
             <h1 class="text-4xl sm:text-5xl md:text-6xl font-extrabold tracking-tight leading-none">Hi, {{ name }}</h1>
             <p class="mt-6 text-lg md:text-xl font-medium opacity-70">You're owed</p>
-            <p class="text-5xl md:text-7xl font-extrabold tracking-tight leading-none">{{ ((due_cents or 0) / 100) | usd }}</p>
+            <p class="text-5xl md:text-7xl font-extrabold tracking-tight leading-none">{{ ((due_cents or 0) / 100) | currency }}</p>
         </div>
 
-        <!-- Buttons (! so the icon size overrides material's default) -->
+        <!-- Buttons -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
             <a class="col-span-2 flex flex-col items-start gap-2 rounded-2xl bg-black text-white p-5 md:p-6 hover:opacity-90" href="{{ url_for('capture') }}">
                 <span class="material-symbols-rounded text-4xl!">document_scanner</span>
@@ -67,7 +67,7 @@
                 </div>
 
                 <div class="flex flex-1 min-w-0 items-center gap-3 px-4 py-3">
-                    <!-- Initials (works for one-word names too) -->
+                    <!-- Initials -->
                     {% set words = transaction.name.split() %}
                     {% if transaction.amount > 0 %}
                         <!-- Borrowed -->
@@ -87,9 +87,9 @@
                     </div>
 
                     {% if transaction.amount > 0 %}
-                        <span class="font-mono font-semibold text-red-600">+{{ transaction.amount | usd }}</span>
+                        <span class="font-mono font-semibold text-red-600">+{{ transaction.amount | currency }}</span>
                     {% else %}
-                        <span class="font-mono font-semibold text-green-600">−{{ (-transaction.amount) | usd }}</span>
+                        <span class="font-mono font-semibold text-green-600">−{{ (-transaction.amount) | currency }}</span>
                     {% endif %}
                 </div>
             </div>

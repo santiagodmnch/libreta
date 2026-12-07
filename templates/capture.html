@@ -12,7 +12,7 @@
     <!-- Camera card -->
     <div class="relative h-full overflow-hidden rounded-3xl bg-black">
 
-        <!-- Live camera, and the photo once it's taken (hidden until then) -->
+        <!-- Camera + photo -->
         <video id="camera" class="h-full w-full object-cover" autoplay playsinline muted></video>
         <img id="photo" class="hidden h-full w-full object-cover" alt="Your photo">
 
@@ -24,7 +24,7 @@
         <!-- Hint -->
         <p class="pointer-events-none absolute top-6 inset-x-0 text-center text-sm font-medium text-white">Fit the whole page in the frame</p>
 
-        <!-- Loading screen while the AI reads the photo (hidden until "Use photo") -->
+        <!-- Loading screen -->
         <div id="loading" class="hidden absolute inset-0 flex-col items-center justify-center gap-4 bg-black/60 text-white">
             <span class="size-12 rounded-full border-4 border-white/30 border-t-white animate-spin"></span>
             <p class="font-semibold">Reading your libreta...</p>
@@ -34,12 +34,12 @@
         <!-- Bottom buttons -->
         <div class="absolute inset-x-0 bottom-0 flex justify-center pb-8">
 
-            <!-- Capture button (white ring with a white circle inside, like the iPhone) -->
+            <!-- Capture button -->
             <button id="capture" class="size-20 rounded-full border-4 border-white p-1 active:scale-95">
                 <span class="block size-full rounded-full bg-white"></span>
             </button>
 
-            <!-- After taking the photo: retake or send it -->
+            <!-- Retake / use photo -->
             <form id="choices" class="hidden items-center gap-4" method="post">
                 <input id="photo-input" type="hidden" name="photo">
                 <button id="retake" class="btn btn-outline border-white bg-black/40 text-white" type="button">Retake</button>
@@ -66,7 +66,7 @@
     const retakeButton = document.getElementById("retake");
 
     // Turn on the back camera
-    // Ask for Full HD so handwriting is readable (the browser picks the closest size the camera supports)
+    // Full HD so handwriting is readable
     navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment", width: { ideal: 1920 }, height: { ideal: 1080 } } })
         .then(function (stream) {
             camera.srcObject = stream;
@@ -76,7 +76,7 @@
             alert("Couldn't open the camera. Check your browser's camera permission.");
         });
 
-    // Take the photo: draw the current camera frame onto a canvas and turn it into an image
+    // Take photo: draw the camera frame on a canvas
     captureButton.addEventListener("click", function () {
         const canvas = document.createElement("canvas");
         canvas.width = camera.videoWidth;
@@ -87,14 +87,14 @@
         photo.src = image;
         photoInput.value = image;
 
-        // Show the photo + Retake/Use photo, hide the camera + capture button
+        // Swap camera for photo
         camera.classList.add("hidden");
         captureButton.classList.add("hidden");
         photo.classList.remove("hidden");
         choices.classList.replace("hidden", "flex");
     });
 
-    // Use photo: show the loading screen while the form sends (the page changes when the AI is done)
+    // Use photo: show loading screen while the AI reads it
     choices.addEventListener("submit", function () {
         choices.classList.replace("flex", "hidden");
         document.getElementById("loading").classList.replace("hidden", "flex");

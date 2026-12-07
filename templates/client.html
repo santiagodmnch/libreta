@@ -1,0 +1,176 @@
+{% extends "layout.html" %}
+
+{% block title %}{{ client.name }}{% endblock %}
+
+<!-- Public view: just the logo -->
+{% block nav %}
+    {% if public %}
+    <nav class="flex items-center px-4 py-3">
+        <img src="{{ url_for('static', filename='logo.svg') }}" alt="Libreta" class="h-10">
+    </nav>
+    {% else %}
+        {{ super() }}
+    {% endif %}
+{% endblock %}
+
+{% block main %}
+<div class="px-4 pt-2 md:pt-4 pb-12 flex flex-col gap-6">
+
+    <!-- Back + title -->
+    <div class="flex flex-col gap-4">
+        {% if public %}
+        <p class="text-sm font-semibold text-gray-500">Your payment record at {{ store_name }}</p>
+        {% else %}
+        <a class="group flex items-center gap-1 self-start text-sm font-semibold" href="{{ url_for('clients') }}">
+            <span class="material-symbols-rounded text-lg!">arrow_back</span>
+            <span class="group-hover:underline underline-offset-4">Clients</span>
+        </a>
+        {% endif %}
+        <div class="flex items-center justify-between">
+            <h1 class="text-4xl md:text-5xl font-extrabold tracking-tight leading-none">{{ client.name }}</h1>
+            {% if not public %}
+            <div class="flex gap-2">
+                <button class="btn btn-outline" data-url="{{ share_url }}" onclick="shareLink(this)">Share</button>
+                <button class="btn" onclick="document.getElementById('edit-modal').showModal()">Edit</button>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- Owes = red, all paid = gray, paid extra = green -->
+    <div class="card flex items-end justify-between gap-4">
+        <div>
+            {% if client.balance > 0 %}
+                <p class="text-sm text-gray-500">{% if public %}You owe{% else %}Owes you{% endif %}</p>
+                <p class="font-mono text-4xl font-extrabold text-red-600">{{ client.balance | currency }}</p>
+            {% elif client.balance == 0 %}
+                <p class="text-sm text-gray-500">Balance</p>
+                <p class="text-4xl font-extrabold text-gray-400">All paid</p>
+            {% else %}
+                <p class="text-sm text-gray-500">{% if public %}In your favor{% else %}Paid extra{% endif %}</p>
+                <p class="font-mono text-4xl font-extrabold text-green-600">{{ (-client.balance) | currency }}</p>
+            {% endif %}
+        </div>
+        {% if not public %}
+        <div class="text-right">
+            <p class="text-sm text-gray-500">Phone</p>
+            <p class="font-medium">{{ client.phone_number or "No phone" }}</p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Notebook -->
+    <div class="bg-white rounded-md border border-gray-200 overflow-hidden">
+
+        <!-- Spiral holes, fewer on mobile -->
+        <div class="flex justify-between gap-2 px-6 py-3 border-b border-gray-100">
+            {% for i in range(8) %}
+                <span class="size-3 rounded-full bg-paper border border-gray-300 shadow-inner"></span>
+            {% endfor %}
+            {% for i in range(6) %}
+                <span class="hidden sm:block size-3 rounded-full bg-paper border border-gray-300 shadow-inner"></span>
+            {% endfor %}
+        </div>
+
+        <!-- Header (left div w/ red border = margin) -->
+        <div class="flex border-b-2 border-sky-200">
+            <div class="w-20 md:w-28 shrink-0 border-r-2 border-red-300"></div>
+            <h2 class="px-4 py-3 font-semibold">History</h2>
+        </div>
+
+        <!-- Rows -->
+        {% for transaction in transactions %}
+            <div class="flex border-b border-sky-100 last:border-b-0">
+
+                <!-- Day, only on first row of the day -->
+                <div class="w-20 md:w-28 shrink-0 border-r-2 border-red-300 pl-2 md:pl-5 pt-4 font-mono text-xs text-gray-400">
+                    {% if loop.changed(transaction.day) %}
+                        {{ transaction.day }}
+                    {% endif %}
+                </div>
+
+                <div class="flex flex-1 min-w-0 items-center gap-3 px-4 py-3">
+                    {% if transaction.amount > 0 %}
+                        <span class="size-10 shrink-0 rounded-full bg-red-50 text-red-700 grid place-items-center">
+                            <span class="material-symbols-rounded text-lg!">shopping_basket</span>
+                        </span>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-medium truncate">{{ transaction.note or "Took on credit" }}</p>
+                            <p class="text-sm text-gray-500">Credit</p>
+                        </div>
+                        <span class="font-mono font-semibold text-red-600">+{{ transaction.amount | currency }}</span>
+                    {% else %}
+                        <span class="size-10 shrink-0 rounded-full bg-green-50 text-green-700 grid place-items-center">
+                            <span class="material-symbols-rounded text-lg!">payments</span>
+                        </span>
+                        <div class="flex-1 min-w-0">
+                            <p class="font-medium truncate">{{ transaction.note or "Payment" }}</p>
+                            <p class="text-sm text-gray-500">Paid</p>
+                        </div>
+                        <span class="font-mono font-semibold text-green-600">−{{ (-transaction.amount) | currency }}</span>
+                    {% endif %}
+                </div>
+            </div>
+        {% else %}
+            <!-- No transactions yet -->
+            <div class="flex">
+                <div class="w-20 md:w-28 shrink-0 border-r-2 border-red-300"></div>
+                <p class="px-4 py-6 text-gray-500">No transactions yet.</p>
+            </div>
+        {% endfor %}
+    </div>
+
+    <script>
+        // Share on phones, copy on computers
+        function shareLink(button) {
+            const url = button.dataset.url;
+            if (navigator.share) {
+                navigator.share({ title: "Your tab", url: url });
+            } else {
+                navigator.clipboard.writeText(url);
+                button.textContent = "Link copied!";
+            }
+        }
+    </script>
+
+    <!-- Edit modal -->
+    {% if not public %}
+    <dialog id="edit-modal" class="m-auto w-[calc(100%-2rem)] max-w-sm rounded-2xl bg-white p-6 shadow-xl backdrop:bg-black/40">
+
+        <!-- Title + close -->
+        <div class="flex items-start justify-between gap-4">
+            <h2 class="text-xl font-bold">Edit {{ client.name }}</h2>
+            <form method="dialog">
+                <button class="grid size-8 place-items-center rounded-full text-gray-500 hover:bg-gray-100">
+                    <span class="material-symbols-rounded">close</span>
+                </button>
+            </form>
+        </div>
+
+        <form action="{{ url_for('clients_api') }}" method="post" class="mt-5 flex flex-col gap-4">
+            <input type="hidden" name="id" value="{{ client.id }}">
+
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+                Name
+                <input class="input font-normal" name="name" value="{{ client.name }}" required>
+            </label>
+
+            <label class="flex flex-col gap-1 text-sm font-semibold">
+                Phone (optional)
+                <input class="input font-normal" name="phone_number" type="tel" value="{{ client.phone_number or '' }}">
+            </label>
+
+            <!-- Buttons -->
+            <div class="mt-2 flex items-center justify-between">
+                <button class="group flex items-center gap-1 text-sm font-semibold text-red-600" name="action" value="delete" formnovalidate
+                        onclick="return confirm('Delete this client and all their transactions?')">
+                    <span class="material-symbols-rounded text-lg!">delete</span>
+                    <span class="group-hover:underline underline-offset-4">Delete</span>
+                </button>
+                <button class="btn bg-black text-white" name="action" value="save">Save</button>
+            </div>
+        </form>
+    </dialog>
+    {% endif %}
+</div>
+{% endblock %}

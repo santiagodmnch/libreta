@@ -39,7 +39,7 @@
         <link rel="icon" href="{{ url_for('static', filename='favicon.png') }}">
     </head>
     <body class="min-h-screen flex flex-col bg-paper">
-        <!-- Navbar (a page can hide it with an empty nav block) -->
+        <!-- Navbar -->
         {% block nav %}
         <nav class="flex items-center justify-between px-4 py-3">
             <a href="{{ url_for('index')}}">
@@ -72,7 +72,7 @@
         <!-- Content -->
         <main class="flex-1">{% block main %}{% endblock %}</main>
 
-        <!-- Footer (a page can hide it with an empty footer block) -->
+        <!-- Footer -->
         {% block footer %}
         <footer class="px-4 py-6 text-sm text-gray-500 text-center">
             <p>© 2026 Libreta</p>
