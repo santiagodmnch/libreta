@@ -1,7 +1,5 @@
 ![Libreta Logo](static/logo.svg)
 
-# Libreta
-
 Libreta is a lending bookskeeping tool for small businesses in Latin America who conduct a credit practice known as "fiado" where they lend small amounts of money to their customers so they can complete their purchases. Business owners usually keep track of their "fiado" on paper notebooks and have to go over their pages of records to figure out how much a customer owes them.
 
 Libreta digitizes these records by using a Large Language Model to extract customer's balances. With Libreta, business owners don't have to change their habits or take out their phone every time they lend a customer money, and they gain the ability to see how much someone owes them at a glance.
