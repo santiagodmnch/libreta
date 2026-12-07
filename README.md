@@ -6,7 +6,7 @@ Libreta digitizes these records by using a Large Language Model to extract custo
 
 ## Video
 
-<!-- TODO: link to the video -->
+[Project Video](https://youtu.be/sZGhyMcMaok)
 
 ## Features
 
