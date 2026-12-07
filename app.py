@@ -22,7 +22,8 @@ app.jinja_env.filters["currency"] = currency
 app.config["MAX_FORM_MEMORY_SIZE"] = 10 * 1024 * 1024
 
 # Database setup
-DATABASE = os.path.join(app.root_path, "libreta.db")
+# On Fly the database lives on a volume (DATABASE=/data/libreta.db)
+DATABASE = os.environ.get("DATABASE", os.path.join(app.root_path, "libreta.db"))
 
 def get_db():
     db = getattr(g, '_database', None)
